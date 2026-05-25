@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investment Corpus Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1110;
+      --surface: #121a18;
+      --surface-2: #192522;
+      --surface-3: #20312d;
+      --text: #edf7f3;
+      --muted: #9fb1ab;
+      --line: #2a3c37;
+      --primary: #2dd4bf;
+      --primary-dark: #14b8a6;
+      --primary-soft: rgba(45, 212, 191, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --shadow: 0 20px 55px rgba(0, 0, 0, 0.34);
+      --input-bg: #0f1715;
+      --result-bg: #07100e;
+    }
+
+    body.light-theme {
+      color-scheme: light;
+      --bg: #f6f7f2;
+      --surface: #ffffff;
+      --surface-2: #eef3f6;
+      --surface-3: #e5eeeb;
+      --text: #17201c;
+      --muted: #5d6a65;
+      --line: #d8ded8;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: rgba(15, 118, 110, 0.12);
+      --danger: #b42318;
+      --danger-soft: #fff1f0;
+      --shadow: 0 18px 45px rgba(27, 35, 31, 0.1);
+      --input-bg: #ffffff;
+      --result-bg: #17201c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        linear-gradient(135deg, rgba(45, 212, 191, 0.15), transparent 35%),
+        linear-gradient(315deg, rgba(245, 158, 11, 0.12), transparent 28%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      width: min(1220px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 780px;
+      font-size: clamp(2rem, 5vw, 4.4rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 680px;
+    }
+
+    .result-panel,
+    .calculator,
+    .details-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .result-panel {
+      padding: 18px;
+      background: var(--result-bg);
+      color: #fff;
+    }
+
+    .result-label {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .result-value {
+      margin-top: 8px;
+      font-size: clamp(1.65rem, 3vw, 2.45rem);
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .result-meta {
+      margin-top: 8px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.9rem;
+    }
+
+    .breakdown {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .breakdown-title {
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 14px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+    }
+
+    .breakdown-row strong,
+    .breakdown-row span {
+      overflow-wrap: anywhere;
+    }
+
+    .breakdown-row small {
+      grid-column: 1 / -1;
+      color: rgba(255, 255, 255, 0.7);
+      line-height: 1.35;
+    }
+
+    .calculator,
+    .details-panel {
+      background: var(--surface);
+    }
+
+    .global-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 750;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text);
+      background: var(--input-bg);
+      font: inherit;
+      font-weight: 650;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    input:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 2px;
+      color: var(--text);
+      font-weight: 750;
+    }
+
+    .toggle-row input {
+      width: 18px;
+      min-height: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .investments,
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      min-width: 860px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      background: var(--surface-2);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    td:first-child,
+    th:first-child {
+      width: 92px;
+    }
+
+    td:last-child,
+    th:last-child {
+      width: 68px;
+      text-align: center;
+    }
+
+    .row-title {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-weight: 850;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 20px;
+      background: var(--surface);
+    }
+
+    button,
+    summary {
+      min-height: 44px;
+      border-radius: 6px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button {
+      border: 0;
+      padding: 0 16px;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .theme-btn,
+    .add-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+    }
+
+    body.light-theme .theme-btn,
+    body.light-theme .add-btn {
+      color: var(--primary-dark);
+      border-color: #b9ddd5;
+    }
+
+    .theme-btn:hover,
+    .add-btn:hover {
+      background: rgba(45, 212, 191, 0.2);
+    }
+
+    .calculate-btn {
+      color: #06211d;
+      background: var(--primary);
+      padding: 0 24px;
+    }
+
+    body.light-theme .calculate-btn {
+      color: #fff;
+    }
+
+    .calculate-btn:hover {
+      background: var(--primary-dark);
+    }
+
+    .remove-btn {
+      width: 40px;
+      min-height: 40px;
+      padding: 0;
+      color: var(--danger);
+      background: var(--danger-soft);
+      border: 1px solid rgba(251, 113, 133, 0.34);
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .remove-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.35;
+    }
+
+    .status {
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      align-self: center;
+    }
+
+    .error {
+      color: var(--danger);
+      font-weight: 750;
+    }
+
+    .details-panel {
+      margin-top: 18px;
+    }
+
+    details summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 58px;
+      padding: 0 20px;
+      background: var(--surface-2);
+      list-style: none;
+    }
+
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-radius: 6px;
+      font-size: 1.25rem;
+    }
+
+    details[open] summary::after {
+      content: "-";
+    }
+
+    .details-empty {
+      padding: 18px 20px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+    }
+
+    .positive {
+      color: var(--primary);
+      font-weight: 850;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        width: min(100% - 24px, 720px);
+        padding: 20px 0;
+      }
+
+      header,
+      .global-inputs {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        align-items: stretch;
+      }
+
+      .actions button {
+        flex: 1 1 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <button class="theme-btn" id="themeToggle" type="button">Light theme</button>
+    </div>
+
+    <header>
+      <div>
+        <h1>Investment Corpus Calculator</h1>
+        <p class="subtitle">Estimate the retirement corpus from monthly investments, annual returns, and yearly SIP step-ups.</p>
+      </div>
+      <section class="result-panel" aria-live="polite">
+        <div class="result-label">Corpus value</div>
+        <div class="result-value" id="corpusValue">&#8377;0</div>
+        <div class="result-meta" id="resultMeta">Add values and calculate.</div>
+        <div class="breakdown" id="investmentBreakdown">
+          <div class="breakdown-title">Investment breakdown</div>
+          <div class="result-meta">Run the calculation to see investment-wise totals.</div>
+        </div>
+      </section>
+    </header>
+
+    <section class="calculator">
+      <div class="global-inputs">
+        <label>
+          Present age
+          <input id="presentAge" type="number" min="0" max="120" step="0.1" value="32.5">
+        </label>
+        <label>
+          Retirement age
+          <input id="retirementAge" type="number" min="0" max="120" step="0.1" value="60">
+        </label>
+        <label>
+          Global step-up %
+          <input id="globalStepUp" type="number" min="0" step="0.1" value="0">
+          <span class="toggle-row">
+            <input id="useGlobalStepUp" type="checkbox">
+            Apply to all investments
+          </span>
+        </label>
+      </div>
+
+      <div class="investments">
+        <table>
+          <thead>
+            <tr>
+              <th>Investment</th>
+              <th>Monthly amount (&#8377;)</th>
+              <th>Expected return / year (%)</th>
+              <th>Step-up / year (%)</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="investmentRows"></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="add-btn" id="addInvestment" type="button" title="Add investment row">+ Add investment</button>
+        <div class="status" id="status">You can add up to 20 investment rows.</div>
+        <button class="calculate-btn" id="calculate" type="button">Calculate Corpus</button>
+      </div>
+    </section>
+
+    <details class="details-panel" id="yoyDetails">
+      <summary>YoY details</summary>
+      <div class="details-empty" id="yoyEmpty">Run the calculation to see year-by-year investment and return details.</div>
+      <div class="table-wrap" id="yoyTableWrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>Year #</th>
+              <th>Total invested</th>
+              <th>Corpus value</th>
+              <th>Total gross returns</th>
+              <th>Returns in INR</th>
+              <th>Return %</th>
+            </tr>
+          </thead>
+          <tbody id="yoyRows"></tbody>
+        </table>
+      </div>
+    </details>
+  </main>
+
+  <template id="investmentTemplate">
+    <tr>
+      <td><span class="row-title"></span></td>
+      <td><input class="amount" type="number" min="0" step="100" value="0" aria-label="Monthly amount"></td>
+      <td><input class="returnRate" type="number" min="0" step="0.1" value="12" aria-label="Expected yearly return"></td>
+      <td><input class="stepUp" type="number" min="0" step="0.1" value="0" aria-label="Yearly step up"></td>
+      <td><button class="remove-btn" type="button" title="Remove investment row" aria-label="Remove investment row">&times;</button></td>
+    </tr>
+  </template>
+
+  <script>
+    const maxRows = 20;
+    const rowsEl = document.getElementById("investmentRows");
+    const template = document.getElementById("investmentTemplate");
+    const addBtn = document.getElementById("addInvestment");
+    const calculateBtn = document.getElementById("calculate");
+    const statusEl = document.getElementById("status");
+    const corpusValueEl = document.getElementById("corpusValue");
+    const resultMetaEl = document.getElementById("resultMeta");
+    const useGlobalStepUpEl = document.getElementById("useGlobalStepUp");
+    const globalStepUpEl = document.getElementById("globalStepUp");
+    const investmentBreakdownEl = document.getElementById("investmentBreakdown");
+    const yoyRowsEl = document.getElementById("yoyRows");
+    const yoyEmptyEl = document.getElementById("yoyEmpty");
+    const yoyTableWrapEl = document.getElementById("yoyTableWrap");
+    const themeToggleEl = document.getElementById("themeToggle");
+
+    function currency(value) {
+      return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 0
+      }).format(value);
+    }
+
+    function percent(value) {
+      return `${value.toFixed(2)}%`;
+    }
+
+    function readNumber(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function updateRows() {
+      const rows = [...rowsEl.querySelectorAll("tr")];
+      rows.forEach((row, index) => {
+        row.querySelector(".row-title").textContent = `Investment ${index + 1}`;
+        row.querySelector(".remove-btn").disabled = rows.length === 1;
+        if (useGlobalStepUpEl.checked) {
+          row.querySelector(".stepUp").value = globalStepUpEl.value || 0;
+        }
+        row.querySelector(".stepUp").disabled = useGlobalStepUpEl.checked;
+      });
+
+      addBtn.disabled = rows.length >= maxRows;
+      statusEl.textContent = rows.length >= maxRows
+        ? "Maximum 20 investment rows reached."
+        : `You can add ${maxRows - rows.length} more investment row${maxRows - rows.length === 1 ? "" : "s"}.`;
+      statusEl.classList.remove("error");
+    }
+
+    function addInvestment(defaults = {}) {
+      if (rowsEl.querySelectorAll("tr").length >= maxRows) return;
+
+      const row = template.content.firstElementChild.cloneNode(true);
+      row.querySelector(".amount").value = defaults.amount ?? 0;
+      row.querySelector(".returnRate").value = defaults.returnRate ?? 12;
+      row.querySelector(".stepUp").value = defaults.stepUp ?? 0;
+      row.querySelector(".remove-btn").addEventListener("click", () => {
+        row.remove();
+        updateRows();
+      });
+      rowsEl.appendChild(row);
+      updateRows();
+    }
+
+    function simulateInvestment(monthlyAmount, annualReturn, annualStepUp, totalMonths) {
+      const monthlyRate = Math.pow(1 + annualReturn / 100, 1 / 12) - 1;
+      const yearly = [];
+      let corpus = 0;
+      let invested = 0;
+      let currentMonthlyAmount = monthlyAmount;
+
+      for (let month = 0; month < totalMonths; month += 1) {
+        if (month > 0 && month % 12 === 0) {
+          currentMonthlyAmount *= 1 + annualStepUp / 100;
+        }
+
+        corpus = (corpus + currentMonthlyAmount) * (1 + monthlyRate);
+        invested += currentMonthlyAmount;
+
+        const isYearEnd = (month + 1) % 12 === 0 || month === totalMonths - 1;
+        if (isYearEnd) {
+          yearly.push({
+            invested,
+            corpus,
+            grossReturns: corpus - invested
+          });
+        }
+      }
+
+      return {
+        corpus,
+        invested,
+        grossReturns: corpus - invested,
+        returnPercent: invested > 0 ? ((corpus - invested) / invested) * 100 : 0,
+        yearly
+      };
+    }
+
+    function renderBreakdown(investments) {
+      investmentBreakdownEl.innerHTML = '<div class="breakdown-title">Investment breakdown</div>';
+
+      if (!investments.length) {
+        investmentBreakdownEl.insertAdjacentHTML("beforeend", '<div class="result-meta">Enter at least one monthly investment amount.</div>');
+        return;
+      }
+
+      investments.forEach((investment) => {
+        const row = document.createElement("div");
+        row.className = "breakdown-row";
+        row.innerHTML = `
+          <strong>${investment.name}</strong>
+          <span>${currency(investment.corpus)}</span>
+          <small>Total invested: ${currency(investment.invested)} | Gross returns: ${currency(investment.grossReturns)} | Return: ${percent(investment.returnPercent)}</small>
+        `;
+        investmentBreakdownEl.appendChild(row);
+      });
+    }
+
+    function renderYoy(investments, yearCount) {
+      yoyRowsEl.innerHTML = "";
+
+      if (!investments.length || yearCount === 0) {
+        yoyEmptyEl.hidden = false;
+        yoyTableWrapEl.hidden = true;
+        return;
+      }
+
+      let previousGrossReturns = 0;
+
+      for (let year = 0; year < yearCount; year += 1) {
+        const totals = investments.reduce((acc, investment) => {
+          const yearly = investment.yearly[year] || investment.yearly[investment.yearly.length - 1];
+          acc.invested += yearly ? yearly.invested : 0;
+          acc.corpus += yearly ? yearly.corpus : 0;
+          acc.grossReturns += yearly ? yearly.grossReturns : 0;
+          return acc;
+        }, { invested: 0, corpus: 0, grossReturns: 0 });
+
+        const annualReturnInr = totals.grossReturns - previousGrossReturns;
+        const returnPercent = totals.invested > 0 ? (totals.grossReturns / totals.invested) * 100 : 0;
+        previousGrossReturns = totals.grossReturns;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>Year ${year + 1}</td>
+          <td>${currency(totals.invested)}</td>
+          <td>${currency(totals.corpus)}</td>
+          <td>${currency(totals.grossReturns)}</td>
+          <td class="positive">${currency(annualReturnInr)}</td>
+          <td>${percent(returnPercent)}</td>
+        `;
+        yoyRowsEl.appendChild(row);
+      }
+
+      yoyEmptyEl.hidden = true;
+      yoyTableWrapEl.hidden = false;
+    }
+
+    function resetOutputs(message) {
+      corpusValueEl.textContent = currency(0);
+      resultMetaEl.textContent = message;
+      renderBreakdown([]);
+      renderYoy([], 0);
+    }
+
+    function calculateCorpus() {
+      const presentAge = readNumber("presentAge");
+      const retirementAge = readNumber("retirementAge");
+      const yearsToInvest = retirementAge - presentAge;
+
+      if (yearsToInvest <= 0) {
+        statusEl.textContent = "Retirement age should be greater than present age.";
+        statusEl.classList.add("error");
+        resetOutputs("Please update the ages.");
+        return;
+      }
+
+      const totalMonths = Math.floor(yearsToInvest * 12);
+      const globalStepUp = readNumber("globalStepUp");
+      const investments = [];
+
+      [...rowsEl.querySelectorAll("tr")].forEach((row, index) => {
+        const monthlyAmount = Number(row.querySelector(".amount").value) || 0;
+        const annualReturn = Number(row.querySelector(".returnRate").value) || 0;
+        const annualStepUp = useGlobalStepUpEl.checked
+          ? globalStepUp
+          : Number(row.querySelector(".stepUp").value) || 0;
+
+        if (monthlyAmount > 0) {
+          investments.push({
+            name: `Investment ${index + 1}`,
+            ...simulateInvestment(monthlyAmount, annualReturn, annualStepUp, totalMonths)
+          });
+        }
+      });
+
+      const totals = investments.reduce((acc, investment) => {
+        acc.corpus += investment.corpus;
+        acc.invested += investment.invested;
+        acc.grossReturns += investment.grossReturns;
+        return acc;
+      }, { corpus: 0, invested: 0, grossReturns: 0 });
+
+      statusEl.classList.remove("error");
+      statusEl.textContent = investments.length
+        ? `Calculated from ${investments.length} active investment row${investments.length === 1 ? "" : "s"}.`
+        : "Enter at least one monthly investment amount.";
+      corpusValueEl.textContent = currency(totals.corpus);
+      resultMetaEl.textContent = `${(totalMonths / 12).toFixed(1)} years, ${totalMonths} monthly investments. Total invested: ${currency(totals.invested)}.`;
+
+      renderBreakdown(investments);
+      renderYoy(investments, Math.ceil(totalMonths / 12));
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light-theme");
+      themeToggleEl.textContent = document.body.classList.contains("light-theme")
+        ? "Dark theme"
+        : "Light theme";
+    }
+
+    addBtn.addEventListener("click", () => addInvestment());
+    calculateBtn.addEventListener("click", calculateCorpus);
+    useGlobalStepUpEl.addEventListener("change", updateRows);
+    globalStepUpEl.addEventListener("input", updateRows);
+    themeToggleEl.addEventListener("click", toggleTheme);
+
+    addInvestment({ amount: 0, returnRate: 12, stepUp: 0 });
+    addInvestment({ amount: 0, returnRate: 12, stepUp: 0 });
+    addInvestment({ amount: 0, returnRate: 12, stepUp: 0 });
+  </script>
+</body>
+</html>
